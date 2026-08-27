@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nimbus Phishing Detection</title>
+<style>
+  :root{
+    --bg-0:#060a16;
+    --bg-1:#0a0f1f;
+    --panel:#0d1326;
+    --panel-2:#101830;
+    --border:#1c2740;
+    --border-soft:#161f38;
+    --blue:#2f6bff;
+    --blue-2:#4b7bff;
+    --blue-dim:#1a3a8f;
+    --text-0:#eef2fb;
+    --text-1:#a9b4cf;
+    --text-2:#6b7691;
+    --green:#28c081;
+    --red:#ff5470;
+    --amber:#ffb020;
+    --radius:14px;
+    --mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(47,107,255,0.16), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 0%, rgba(47,107,255,0.10), transparent 55%),
+      var(--bg-0);
+    color:var(--text-0);
+    font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 60px;
+  }
+
+  /* ---------- top identity ---------- */
+  .brand-row{
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:22px;
+  }
+  .brand-mark{
+    width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(145deg,var(--blue-2),var(--blue-dim));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 0 1px rgba(75,123,255,0.35), 0 6px 20px -6px rgba(47,107,255,0.6);
+  }
+  .brand-mark svg{width:18px;height:18px;}
+  .brand-name{font-weight:700;font-size:15px;letter-spacing:0.2px;}
+  .brand-sub{font-size:11px;color:var(--text-2);letter-spacing:.6px;text-transform:uppercase;}
+
+  /* ---------- browser chrome wrapper ---------- */
+  .device{
+    width:100%;
+    max-width:760px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow:0 30px 80px -30px rgba(0,0,0,0.7);
+  }
+  .chrome-bar{
+    display:flex; align-items:center; gap:10px;
+    padding:11px 16px;
+    background:var(--bg-1);
+    border-bottom:1px solid var(--border);
+  }
+  .dots{display:flex; gap:6px;}
+  .dot{width:10px;height:10px;border-radius:50%;}
+  .dot.r{background:#ff5f57;} .dot.y{background:#febc2e;} .dot.g{background:#28c840;}
+  .url-pill{
+    flex:1;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    font-size:12px; color:var(--text-1);
+    background:transparent;
+  }
+  .url-pill svg{width:11px;height:11px;color:var(--green);}
+
+  .screen{ display:none; }
+  .screen.active{ display:block; }
+
+  /* =================== SCREEN 1: LOGIN =================== */
+  .login-wrap{
+    min-height:520px;
+    display:flex; align-items:center; justify-content:center;
+    padding:48px 24px;
+    background:
+      radial-gradient(circle at 85% 20%, rgba(47,107,255,0.14), transparent 45%),
+      radial-gradient(circle at 10% 85%, rgba(47,107,255,0.10), transparent 45%),
+      var(--bg-1);
+    position:relative;
+  }
+  .login-card{
+    width:100%; max-width:360px;
+    text-align:center;
+  }
+  .login-icon{
+    width:52px;height:52px;border-radius:14px;
+    margin:0 auto 20px;
+    background:linear-gradient(145deg,var(--blue-2),var(--blue-dim));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 0 1px rgba(75,123,255,.4), 0 10px 30px -8px rgba(47,107,255,.7);
+  }
+  .login-icon svg{width:26px;height:26px;color:#fff;}
+  .login-title{font-size:22px; font-weight:800; line-height:1.3; margin:0 0 6px;}
+  .login-tag{font-size:12.5px; color:var(--text-2); margin:0 0 26px;}
+
+  .field{ text-align:left; margin-bottom:14px; }
+  .field label{
+    display:block; font-size:11.5px; color:var(--text-1);
+    margin-bottom:6px; font-weight:600; letter-spacing:.2px;
+  }
+  .field .box{
+    display:flex; align-items:center; gap:9px;
+    background:var(--bg-0);
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:11px 13px;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .field .box:focus-within{
+    border-color:var(--blue);
+    box-shadow:0 0 0 3px rgba(47,107,255,0.18);
+  }
+  .field .box svg{width:15px;height:15px;color:var(--text-2); flex:none;}
+  .field input{
+    background:transparent; border:none; outline:none; width:100%;
+    color:var(--text-0); font-size:13.5px; font-family:inherit;
+  }
+  .field input::placeholder{color:var(--text-2);}
+
+  .btn{
+    width:100%; border:none; border-radius:9px; padding:12px 14px;
+    font-size:13.5px; font-weight:700; cursor:pointer;
+    font-family:inherit;
+    transition:transform .12s ease, filter .15s ease, box-shadow .15s ease;
+  }
+  .btn:active{ transform:translateY(1px); }
+  .btn-primary{
+    background:linear-gradient(180deg,var(--blue-2),var(--blue));
+    color:#fff;
+    box-shadow:0 10px 24px -10px rgba(47,107,255,.9);
+    margin-top:4px;
+  }
+  .btn-primary:hover{ filter:brightness(1.08); }
+
+  .divider{
+    display:flex; align-items:center; gap:12px;
+    margin:16px 0;
+    color:var(--text-2); font-size:11px; text-transform:uppercase; letter-spacing:1px;
+  }
+  .divider::before,.divider::after{
+    content:""; flex:1; height:1px; background:var(--border);
+  }
+
+  .btn-secondary{
+    background:transparent;
+    border:1px solid var(--blue-dim);
+    color:var(--blue-2);
+  }
+  .btn-secondary:hover{ background:rgba(47,107,255,0.08); }
+
+  .login-foot{ margin-top:20px; font-size:11.5px; color:var(--text-2); }
+  .login-foot svg{width:12px;height:12px; vertical-align:-2px; margin-right:4px; color:var(--green);}
+
+  /* =================== APP SHELL (screens 2-4) =================== */
+  .app{ display:flex; min-height:560px; }
+  .sidebar{
+    width:178px; flex:none;
+    background:var(--bg-1);
+    border-right:1px solid var(--border);
+    display:flex; flex-direction:column;
+    padding:16px 10px;
+  }
+  .side-brand{
+    display:flex; align-items:center; gap:8px;
+    padding:6px 8px 16px;
+    font-size:12.5px; font-weight:700;
+  }
+  .side-brand .dot-mark{
+    width:22px;height:22px;border-radius:6px;
+    background:linear-gradient(145deg,var(--blue-2),var(--blue-dim));
+    flex:none;
+  }
+  .nav-item{
+    display:flex; align-items:center; gap:10px;
+    padding:9px 10px; border-radius:8px;
+    font-size:12.5px; color:var(--text-1); font-weight:600;
+    cursor:pointer; margin-bottom:3px;
+    transition:background .15s ease, color .15s ease;
+    border:1px solid transparent;
+  }
+  .nav-item svg{width:15px;height:15px; flex:none;}
+  .nav-item:hover{ background:var(--panel-2); color:var(--text-0); }
+  .nav-item.active{
+    background:linear-gradient(180deg,var(--blue-2),var(--blue));
+    color:#fff;
+    box-shadow:0 6px 16px -6px rgba(47,107,255,.7);
+  }
+  .side-spacer{ flex:1; }
+  .side-user{
+    display:flex; align-items:center; gap:9px;
+    padding:10px 8px; border-top:1px solid var(--border);
+    margin-top:8px;
+  }
+  .avatar{
+    width:26px;height:26px;border-radius:50%;
+    background:linear-gradient(145deg,#4b7bff,#1a3a8f);
+    flex:none;
+  }
+  .side-user .u-name{font-size:11.5px; font-weight:700;}
+  .side-user .u-role{font-size:10px; color:var(--text-2);}
+
+  .main{ flex:1; padding:20px 22px; min-width:0; }
+  .main-top{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:16px;
+  }
+  .main-title{ font-size:15px; font-weight:800; }
+  .top-right{ display:flex; align-items:center; gap:10px; }
+  .badge{
+    font-size:9.5px; font-weight:800; letter-spacing:.5px;
+    background:var(--blue-dim); color:#bcd0ff;
+    border:1px solid rgba(75,123,255,.5);
+    padding:4px 8px; border-radius:6px;
+  }
+  .badge.premium{ background:rgba(40,192,129,0.14); color:#7de3ba; border-color:rgba(40,192,129,.4); }
+  .bell{ width:15px;height:15px; color:var(--text-2); }
+
+  /* ---------- Detect screen ---------- */
+  .drop-panel{
+    border:1px dashed var(--border);
+    border-radius:12px;
+    background:var(--bg-1);
+    padding:26px 20px;
+    text-align:center;
+  }
+  .drop-icon{
+    width:40px;height:40px;border-radius:10px;
+    margin:0 auto 12px;
+    background:var(--blue-dim);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .drop-icon svg{width:19px;height:19px;color:#bcd0ff;}
+  .drop-title{ font-size:13.5px; font-weight:700; margin-bottom:4px;}
+  .drop-sub{ font-size:11px; color:var(--text-2); margin-bottom:16px;}
+  .scan-input-row{
+    display:flex; gap:8px; max-width:500px; margin:0 auto;
+  }
+  .scan-input-row input{
+    flex:1; background:var(--bg-0); border:1px solid var(--border);
+    border-radius:8px; padding:10px 12px; color:var(--text-0);
+    font-size:12.5px; font-family:var(--mono); outline:none;
+  }
+  .scan-input-row input:focus{ border-color:var(--blue); }
+  .btn-scan{
+    background:linear-gradient(180deg,var(--blue-2),var(--blue));
+    color:#fff; border:none; border-radius:8px; padding:10px 16px;
+    font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;
+    display:flex; align-items:center; gap:6px;
+  }
+  .btn-scan svg{width:13px;height:13px;}
+  .btn-scan:hover{ filter:brightness(1.1); }
+
+  .examples-label{ font-size:11px; color:var(--text-2); margin:18px 0 8px; font-weight:600; }
+  .result-cards{ display:flex; flex-direction:column; gap:10px; }
+  .result-card{
+    display:flex; align-items:flex-start; gap:10px;
+    border:1px solid var(--border); border-radius:10px;
+    padding:12px 14px; background:var(--panel-2);
+  }
+  .result-card svg{ width:16px; height:16px; flex:none; margin-top:1px; }
+  .result-card.ok svg{ color:var(--green); }
+  .result-card.bad svg{ color:var(--red); }
+  .rc-title{ font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .rc-desc{ font-size:11.5px; color:var(--text-2); margin-top:3px; line-height:1.5; }
+  .pill{ font-size:9px; font-weight:800; padding:2px 7px; border-radius:5px; letter-spacing:.3px; }
+  .pill.safe{ background:rgba(40,192,129,0.15); color:#7de3ba; }
+  .pill.threat{ background:rgba(255,84,112,0.15); color:#ff8fa3; }
+  #resultArea{ display:flex; flex-direction:column; gap:10px; margin-bottom:6px; }
+  #resultArea:empty{ display:none; }
+
+  /* ---------- Dashboard screen ---------- */
+  .dash-card{
+    border:1px solid var(--border); border-radius:12px;
+    background:var(--bg-1); padding:18px;
+    display:flex; align-items:center; gap:16px;
+  }
+  .dash-card .shield{
+    width:46px;height:46px;border-radius:11px; flex:none;
+    background:var(--blue-dim);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .dash-card .shield svg{ width:22px;height:22px; color:#bcd0ff; }
+  .dash-card h3{ margin:0 0 4px; font-size:13.5px; }
+  .dash-card p{ margin:0; font-size:11.5px; color:var(--text-2); line-height:1.5; }
+
+  .dash-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
+  .mini-card{
+    border:1px solid var(--border); border-radius:10px;
+    background:var(--panel-2); padding:14px;
+  }
+  .mini-card .mk{ font-size:10.5px; color:var(--text-2); margin-bottom:6px; font-weight:600; }
+  .mini-card .mv{ font-size:19px; font-weight:800; }
+
+  /* ---------- Analytics screen ---------- */
+  .stat-top{ display:flex; gap:18px; align-items:center; margin-bottom:16px; }
+  .ring-wrap{
+    width:110px;height:110px; flex:none; position:relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .ring-wrap svg{ width:110px; height:110px; transform:rotate(-90deg); }
+  .ring-num{ position:absolute; text-align:center; }
+  .ring-num .n{ font-size:19px; font-weight:800; display:block; }
+  .ring-num .l{ font-size:8.5px; color:var(--text-2); letter-spacing:.5px; }
+  .perf-block h4{ margin:0 0 4px; font-size:13px; }
+  .perf-block p.desc{ margin:0 0 10px; font-size:11px; color:var(--text-2); }
+  .perf-row{ display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:11px; }
+  .perf-row .lab{ width:150px; color:var(--text-1); flex:none; }
+  .perf-row .bar-track{ flex:1; height:6px; background:var(--border-soft); border-radius:4px; overflow:hidden; }
+  .perf-row .bar-fill{ height:100%; background:linear-gradient(90deg,var(--blue-dim),var(--blue-2)); border-radius:4px; }
+  .perf-row .pct{ width:36px; text-align:right; color:var(--text-0); font-weight:700; flex:none; }
+
+  .bottom-grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .bg-card{ border:1px solid var(--border); border-radius:10px; background:var(--panel-2); padding:13px; }
+  .bg-card .bk{ display:flex; align-items:center; justify-content:space-between; font-size:10.5px; color:var(--text-2); margin-bottom:6px; }
+  .bg-card .bk svg{ width:13px;height:13px; }
+  .bg-card .bv{ font-size:18px; font-weight:800; }
+  .bg-card .bsub{ font-size:10px; margin-top:3px; }
+  .bg-card .bsub.up{ color:var(--green); }
+  .bg-card .bsub.warn{ color:var(--amber); }
+  .bg-card .bsub.ok{ color:var(--green); }
+
+  /* ---------- footer nav for demo purposes ---------- */
+  .demo-note{
+    max-width:760px; width:100%;
+    margin-top:16px;
+    font-size:11.5px; color:var(--text-2);
+    text-align:center;
+  }
+
+  @media (max-width:600px){
+    .app{ flex-direction:column; }
+    .sidebar{ width:100%; flex-direction:row; overflow-x:auto; border-right:none; border-bottom:1px solid var(--border); padding:10px; }
+    .side-brand,.side-user,.side-spacer{ display:none; }
+    .nav-item{ white-space:nowrap; }
+    .dash-grid,.bottom-grid{ grid-template-columns:1fr; }
+    .stat-top{ flex-direction:column; align-items:flex-start; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="brand-row">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5v6c0 5 3.4 8.7 8 9 4.6-.3 8-4 8-9V5l-8-3z" fill="white" fill-opacity="0.95"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">Nimbus Phishing Detection</div>
+      <div class="brand-sub">Prototype walkthrough</div>
+    </div>
+  </div>
+
+  <div class="device">
+    <!-- ============ SCREEN 1: LOGIN / SIGN UP ============ -->
+    <div class="screen active" id="screen-login">
+      <div class="chrome-bar">
+        <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <div class="url-pill">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm0 2a3 3 0 013 3v3H9V7a3 3 0 013-3z"/></svg>
+          nimbus.security/login
+        </div>
+      </div>
+
+      <div class="login-wrap">
+        <div class="login-card">
+          <div class="login-icon">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L4 5v6c0 5 3.4 8.7 8 9 4.6-.3 8-4 8-9V5l-8-3z" fill="white"/></svg>
+          </div>
+          <h1 class="login-title">Welcome to Nimbus<br>Phishing Detection</h1>
+          <p class="login-tag">Protect your users from phishing threats</p>
+
+          <div class="field">
+            <label for="loginEmail">Email</label>
+            <div class="box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" stroke-opacity="0"/><path d="M3 6h18v12H3z"/><path d="M3 6l9 7 9-7"/></svg>
+              <input id="loginEmail" type="email" placeholder="agent.nimbus@defense.com">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="loginPass">Password</label>
+            <div class="box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+              <input id="loginPass" type="password" placeholder="••••••••••••">
+            </div>
+          </div>
+
+          <button class="btn btn-primary" onclick="goTo('screen-detect')">Sign Up</button>
+
+          <div class="divider">or</div>
+
+          <button class="btn btn-secondary" onclick="goTo('screen-detect')">Create Account</button>
+
+          <div class="login-foot">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 4v5c0 5-3.4 9-8 11-4.6-2-8-6-8-11V6l8-4z"/></svg>
+            Secured connection · 256-bit encryption
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SCREEN 2: DETECT PHISHING ============ -->
+    <div class="screen" id="screen-detect">
+      <div class="chrome-bar">
+        <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <div class="url-pill">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm0 2a3 3 0 013 3v3H9V7a3 3 0 013-3z"/></svg>
+          nimbus.security/detect
+        </div>
+      </div>
+
+      <div class="app">
+        <aside class="sidebar">
+          <div class="side-brand"><div class="dot-mark"></div> Nimbus</div>
+          <div class="nav-item" onclick="goTo('screen-dashboard')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            Dashboard
+          </div>
+          <div class="nav-item active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+            Detect
+          </div>
+          <div class="nav-item" onclick="goTo('screen-dashboard')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.5 6.5L21 9l-5.5 4.5L17 21l-5-3.7L7 21l1.5-7.5L3 9l6.5-.5L12 2z"/></svg>
+            Premium
+          </div>
+          <div class="nav-item" onclick="goTo('screen-analytics')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+            Percentage Calculation
+          </div>
+          <div class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.9 2.9l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.9-2.9l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.9-2.9l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.6V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.9 2.9l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.6 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.6 1z"/></svg>
+            Settings
+          </div>
+          <div class="side-spacer"></div>
+          <div class="side-user">
+            <div class="avatar"></div>
+            <div>
+              <div class="u-name">Agent_Nimbus</div>
+              <div class="u-role">SecOps Analyst</div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="main">
+          <div class="main-top">
+            <div class="main-title">Nimbus Phishing Detection</div>
+            <div class="top-right"><span class="badge">ENTERPRISE HUB</span>
+              <svg class="bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+            </div>
+          </div>
+
+          <h2 style="font-size:15px; margin:0 0 12px;">Detect Phishing</h2>
+
+          <div class="drop-panel">
+            <div class="drop-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+            </div>
+            <div class="drop-title">Drag &amp; drop emails, files, or paste malicious URLs here</div>
+            <div class="drop-sub">Supports .MSG, .EML, .PDF, .txt, .zip, and direct raw text links</div>
+
+            <div class="scan-input-row">
+              <input id="scanInput" type="text" placeholder="https://secure-login-paypal.nimbus.security/verify-login">
+              <button class="btn-scan" onclick="runScan()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+                Scan / Detect
+              </button>
+            </div>
+          </div>
+
+          <div class="examples-label">Scan Examples / Sandbox Output</div>
+          <div id="resultArea"></div>
+          <div class="result-cards" id="defaultResults">
+            <div class="result-card ok">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+              <div>
+                <div class="rc-title">Verified Email <span class="pill safe">Non-Phishing</span></div>
+                <div class="rc-desc">Email header checks passed SPF, DKIM, and DMARC alignments successfully.</div>
+              </div>
+            </div>
+            <div class="result-card bad">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+              <div>
+                <div class="rc-title">Threat Link Detected <span class="pill threat">Phishing Detected</span></div>
+                <div class="rc-desc">Domain spoofing match detected for 'paypal.org'. Blacklisted threat source identified.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SCREEN 3: DASHBOARD ============ -->
+    <div class="screen" id="screen-dashboard">
+      <div class="chrome-bar">
+        <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <div class="url-pill">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm0 2a3 3 0 013 3v3H9V7a3 3 0 013-3z"/></svg>
+          nimbus.security/dashboard
+        </div>
+      </div>
+
+      <div class="app">
+        <aside class="sidebar">
+          <div class="side-brand"><div class="dot-mark"></div> Nimbus</div>
+          <div class="nav-item active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            Dashboard
+          </div>
+          <div class="nav-item" onclick="goTo('screen-detect')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+            Detect
+          </div>
+          <div class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.5 6.5L21 9l-5.5 4.5L17 21l-5-3.7L7 21l1.5-7.5L3 9l6.5-.5L12 2z"/></svg>
+            Premium
+          </div>
+          <div class="nav-item" onclick="goTo('screen-analytics')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+            Percentage Calculation
+          </div>
+          <div class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.9 2.9l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.9-2.9l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.9-2.9l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.6V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.9 2.9l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.6 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.6 1z"/></svg>
+            Settings
+          </div>
+          <div class="side-spacer"></div>
+          <div class="side-user">
+            <div class="avatar"></div>
+            <div>
+              <div class="u-name">Agent_Nimbus</div>
+              <div class="u-role">SecOps Analyst</div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="main">
+          <div class="main-top">
+            <div class="main-title">Nimbus Phishing Detection</div>
+            <div class="top-right"><span class="badge">ENTERPRISE HUB</span>
+              <svg class="bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+            </div>
+          </div>
+
+          <h2 style="font-size:15px; margin:0 0 12px;">Nimbus Phishing</h2>
+
+          <div class="dash-card">
+            <div class="shield">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v5c0 5-3.4 9-8 11-4.6-2-8-6-8-11V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+            </div>
+            <div>
+              <h3>Pro Active Defense</h3>
+              <p>Advanced protection shield: total system scan running every 24 hours.</p>
+            </div>
+          </div>
+
+          <div class="dash-grid">
+            <div class="mini-card"><div class="mk">Total Scans</div><div class="mv">24,891</div></div>
+            <div class="mini-card"><div class="mk">Phishing Detected</div><div class="mv">3,104</div></div>
+            <div class="mini-card"><div class="mk">Safe Emails</div><div class="mv">21,787</div></div>
+            <div class="mini-card"><div class="mk">Accuracy</div><div class="mv">99.2%</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ SCREEN 4: ANALYTICS / PERCENTAGE CALCULATION ============ -->
+    <div class="screen" id="screen-analytics">
+      <div class="chrome-bar">
+        <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <div class="url-pill">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm0 2a3 3 0 013 3v3H9V7a3 3 0 013-3z"/></svg>
+          nimbus.security/analytics
+        </div>
+      </div>
+
+      <div class="app">
+        <aside class="sidebar">
+          <div class="side-brand"><div class="dot-mark"></div> Nimbus</div>
+          <div class="nav-item" onclick="goTo('screen-dashboard')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            Dashboard
+          </div>
+          <div class="nav-item" onclick="goTo('screen-detect')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+            Detect
+          </div>
+          <div class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.5 6.5L21 9l-5.5 4.5L17 21l-5-3.7L7 21l1.5-7.5L3 9l6.5-.5L12 2z"/></svg>
+            Premium
+          </div>
+          <div class="nav-item active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+            Percentage Calculation
+          </div>
+          <div class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.9 2.9l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.6V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.9-2.9l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.6-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.9-2.9l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.6V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.6 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.9 2.9l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.6 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.6 1z"/></svg>
+            Settings
+          </div>
+          <div class="side-spacer"></div>
+          <div class="side-user">
+            <div class="avatar"></div>
+            <div>
+              <div class="u-name">Agent_Nimbus</div>
+              <div class="u-role">SecOps Analyst</div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="main">
+          <div class="main-top">
+            <div class="main-title">Nimbus Phishing Detection</div>
+            <div class="top-right"><span class="badge premium">⛊ Premium Tier Active</span>
+              <svg class="bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+            </div>
+          </div>
+
+          <h2 style="font-size:15px; margin:0 0 14px;">Phishing Detection Statistics</h2>
+
+          <div class="stat-top">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 110 110">
+                <circle cx="55" cy="55" r="46" stroke="#161f38" stroke-width="10" fill="none"/>
+                <circle cx="55" cy="55" r="46" stroke="url(#g1)" stroke-width="10" fill="none"
+                  stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="24"/>
+                <defs>
+                  <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#4b7bff"/>
+                    <stop offset="100%" stop-color="#2f6bff"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="ring-num"><span class="n">99.2%</span><span class="l">ACCURACY</span></div>
+            </div>
+            <div class="perf-block">
+              <h4>Engine Scanning Performance</h4>
+              <p class="desc">Nimbus AI evaluates headers, raw files, and domain DNS structures in less than 300ms.</p>
+              <div class="perf-row">
+                <span class="lab">Natural Content Threat Detection</span>
+                <div class="bar-track"><div class="bar-fill" style="width:98.4%"></div></div>
+                <span class="pct">98.4%</span>
+              </div>
+              <div class="perf-row">
+                <span class="lab">DKIM/DMARC Spoofing Filter</span>
+                <div class="bar-track"><div class="bar-fill" style="width:98.9%"></div></div>
+                <span class="pct">98.9%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom-grid">
+            <div class="bg-card">
+              <div class="bk">Total Scans
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+              </div>
+              <div class="bv">24,891</div>
+              <div class="bsub up">+12% over last week</div>
+            </div>
+            <div class="bg-card">
+              <div class="bk">Phishing Detected
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+              </div>
+              <div class="bv">3,104</div>
+              <div class="bsub warn">12.4% overall hazard rate</div>
+            </div>
+            <div class="bg-card">
+              <div class="bk">Safe Emails
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+              </div>
+              <div class="bv">21,787</div>
+              <div class="bsub ok">87.6% clean inbox security</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo-note">Prototype UI · click Sign Up / Create Account to enter, use the sidebar to move between Dashboard, Detect and Percentage Calculation.</div>
+
+<script>
+  function goTo(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function runScan(){
+    const val = document.getElementById('scanInput').value.trim();
+    const area = document.getElementById('resultArea');
+    const defaults = document.getElementById('defaultResults');
+    if(!val){ return; }
+    defaults.style.display = 'none';
+
+    // simple mock heuristic — demo purposes only
+    const suspiciousSignals = ['secure-login','verify','update-account','paypal','bank','signin-','-security.','free-gift','urgent','confirm-identity'];
+    const lower = val.toLowerCase();
+    const looksLikeUrl = /^(https?:\/\/|www\.)/.test(lower) || lower.includes('.com') || lower.includes('.security');
+    const hits = suspiciousSignals.filter(s => lower.includes(s));
+    const isPhishing = looksLikeUrl && hits.length > 0;
+
+    const card = document.createElement('div');
+    if(isPhishing){
+      card.className = 'result-card bad';
+      card.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+        <div>
+          <div class="rc-title">Threat Link Detected <span class="pill threat">Phishing Detected</span></div>
+          <div class="rc-desc">Suspicious pattern matched: "${hits[0]}". Domain structure resembles a spoofed login page.</div>
+        </div>`;
+    } else {
+      card.className = 'result-card ok';
+      card.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+        <div>
+          <div class="rc-title">Scan Complete <span class="pill safe">Non-Phishing</span></div>
+          <div class="rc-desc">No blacklisted domains or spoofing patterns detected for this submission.</div>
+        </div>`;
+    }
+    area.prepend(card);
+  }
+
+  document.getElementById('scanInput').addEventListener('keydown', e=>{
+    if(e.key === 'Enter'){ runScan(); }
+  });
+</script>
+</body>
+</html>
